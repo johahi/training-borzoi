@@ -1,17 +1,20 @@
 import torch
+
 torch.backends.cuda.matmul.allow_tf32 = True
 torch.backends.cudnn.benchmark = True
-from modeling.pytorch_borzoi_utils import (
-    poisson_multinomial_torch,
-    add_flashzoi_weight_decay,
-)
-import torch.nn as nn
-from torch.optim.lr_scheduler import SequentialLR, LinearLR
-from borzoi_pytorch import Borzoi
-from borzoi_pytorch.config_borzoi import BorzoiConfig
 import os
+
+import torch.nn as nn
 import tqdm
 from accelerate import Accelerator
+from borzoi_pytorch import Borzoi
+from borzoi_pytorch.config_borzoi import BorzoiConfig
+from torch.optim.lr_scheduler import LinearLR, SequentialLR
+
+from modeling.pytorch_borzoi_utils import (
+    add_flashzoi_weight_decay,
+    poisson_multinomial_torch,
+)
 
 if __name__ == "__main__":
     local_world_size = 2
@@ -70,7 +73,7 @@ if __name__ == "__main__":
 
     parameters = add_flashzoi_weight_decay(
         flashzoi,
-        accelerator,
+        # accelerator,
         weight_decay=weight_decay,
         weight_decay_transformer=weight_decay_transformer,
     )
@@ -90,7 +93,6 @@ if __name__ == "__main__":
         start_factor=1.0,
         end_factor=0.01,
         total_iters=num_steps - warmup_steps,
-        verbose=False,
     )
 
     scheduler = SequentialLR(
