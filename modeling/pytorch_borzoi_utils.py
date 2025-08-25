@@ -20,8 +20,9 @@
 #OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 #SOFTWARE.
 # =========================================================================
-from flash_attn.ops.layer_norm import dropout_add_layer_norm
+import torch
 import torch.nn as nn
+
 
 class Residual(nn.Module):
     def __init__(self, fn):
@@ -30,8 +31,8 @@ class Residual(nn.Module):
 
     def forward(self, x, **kwargs):
         return self.fn(x, **kwargs) + x
-    
-    
+
+
 class TargetLengthCrop(nn.Module):
     def __init__(self, target_length):
         super().__init__()
@@ -81,7 +82,7 @@ def poisson_multinomial_torch(
         p_pred = y_pred / s_pred
 
         # total count poisson loss
-        poisson_term = F.poisson_nll_loss(s_pred,s_true, log_input = False, eps = 0,reduction = 'mean')  # B x T
+        poisson_term = nn.functional.poisson_nll_loss(s_pred,s_true, log_input = False, eps = 0,reduction = 'mean')  # B x T
         #print (poisson_term,poisson_term.shape)
         poisson_term /= seq_len
         #print (poisson_term)
@@ -110,13 +111,13 @@ def add_flashzoi_weight_decay(model, weight_decay=1e-5, weight_decay_transformer
             if not param.requires_grad:
                 continue
             if len(param.shape) == 1 or name in skip_list or 'bias' in name:
-                accelerator.print ('No decay', name)
+                # accelerator.print ('No decay', name)
                 no_decay.append(param)
             elif 'freq' in name:
-                accelerator.print ('No decay', name)
+                # accelerator.print ('No decay', name)
                 no_decay.append(param)
             elif 'transformer' in name:
-                accelerator.print ('Decay Transformer:', name)
+                # accelerator.print ('Decay Transformer:', name)
                 decay_transformer.append(param)
             else:
                 decay.append(param)
